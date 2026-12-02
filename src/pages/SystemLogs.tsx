@@ -59,7 +59,7 @@ export const SystemLogs = () => {
     }
   }, [filterMode, filterDate]);
 
-  if (!user || !user.role.includes('ADMIN')) return null;
+  const isAdmin = Boolean(user && user.role.includes('ADMIN'));
 
   const fetchLogs = async () => {
     setIsLoadingLogs(true);
@@ -77,8 +77,10 @@ export const SystemLogs = () => {
   };
 
   useEffect(() => {
-    fetchLogs();
-  }, []);
+    if (isAdmin) {
+      fetchLogs();
+    }
+  }, [isAdmin]);
 
   // Process Requests
   const filteredRequests = useMemo(() => {
@@ -186,6 +188,8 @@ export const SystemLogs = () => {
       })
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [requests, systemLogs, users, items, searchRequester, searchItemName, filterStatus, filterStartDate, filterEndDate]);
+
+  if (!isAdmin) return null;
 
   const getStatusBadge = (status: string) => {
     switch(status) {

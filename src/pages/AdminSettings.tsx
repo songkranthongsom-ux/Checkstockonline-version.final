@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useData } from '../store/DataContext';
 import { Save, Settings } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 export const AdminSettings: React.FC = () => {
   const { settings, updateSetting } = useData();

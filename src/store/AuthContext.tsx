@@ -9,7 +9,7 @@ interface AuthContextType {
   login: (employeeId: string, password: string) => Promise<boolean>;
   logout: () => void;
   changePassword: (newPassword: string) => Promise<void>;
-  register: (employeeId: string, name: string, password?: string, departmentId?: string) => Promise<boolean>;
+  register: (employeeId: string, name: string, password: string, departmentId: string) => Promise<{ ok: boolean; error?: string }>;
   updateUserRole: (userId: string, role: string[]) => Promise<void>;
 }
 
@@ -20,7 +20,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const storedUser = localStorage.getItem('auth_user');
     return storedUser ? JSON.parse(storedUser) : null;
   });
-  const { users } = useData();
+  const { users, refreshData } = useData();
 
   // Whenever the users list updates from backend, if our current logged-in user changed role/password, update it.
   useEffect(() => {
@@ -44,6 +44,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(authenticatedUser);
       localStorage.setItem('auth_user', JSON.stringify(authenticatedUser));
       localStorage.setItem('auth_token', token);
+      await refreshData();
       return true;
     } catch { return false; }
   };
@@ -67,10 +68,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (employeeId: string, name: string, password?: string, departmentId: string = 'd1') => {
+  const register = async (employeeId: string, name: string, password: string, departmentId: string) => {
     const trimmedId = String(employeeId).trim();
-    if (users.find(u => String(u.employeeId).trim() === trimmedId)) return false;
-    
+
     try {
       const res = await fetch(`${API_URL}/auth/register`, {
         method: 'POST',
@@ -78,22 +78,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         body: JSON.stringify({
           employeeId: trimmedId,
           name: name.trim(),
-          role: ['USER'],
-          departmentId,
-          password: password || '1234',
-          mustChangePassword: false
+          departmentId: String(departmentId).trim(),
+          password
         })
       });
-      
-      if (!res.ok) return false;
-      const { user: newUser, token } = await res.json();
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, error: data.error || 'ไม่สามารถลงทะเบียนได้ กรุณาลองใหม่อีกครั้ง' };
+      }
+
+      const { user: newUser, token } = data;
       setUser(newUser);
       localStorage.setItem('auth_user', JSON.stringify(newUser));
       localStorage.setItem('auth_token', token);
-      return true;
+      await refreshData();
+      return { ok: true };
     } catch (error) {
       console.error(error);
-      return false;
+      return { ok: false, error: 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่อีกครั้ง' };
     }
   };
 
@@ -114,6 +117,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     localStorage.removeItem('auth_user');
     localStorage.removeItem('auth_token');
+    void refreshData();
   };
 
   return (

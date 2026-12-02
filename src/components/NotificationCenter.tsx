@@ -67,7 +67,7 @@ export const NotificationCenter = () => {
         });
       }
     } else {
-      const myReqs = requests.filter(r => (r.userId === user.id || r.employeeId === user.employeeId) && (r.status === 'APPROVED' || r.status === 'COMPLETED'));
+      const myReqs = requests.filter(r => r.userId === user.id && (r.status === 'APPROVED' || r.status === 'READY' || r.status === 'COLLECTED'));
       const uniqueTickets = Array.from(new Set(myReqs.map(r => r.ticketId || r.id)));
       if (uniqueTickets.length > 0) {
         notifs.push({

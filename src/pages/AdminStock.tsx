@@ -25,9 +25,7 @@ export const AdminStock = () => {
   const [restockCart, setRestockCart] = useState<{itemId: string, quantity: number}[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  
-  if (!user || !user.role.includes('ADMIN')) return null;
-  
+
   const visibleItems = useMemo(() => {
     const filtered = items.filter(item => {
       const itemCat = String(item.category || '').trim();
@@ -52,6 +50,8 @@ export const AdminStock = () => {
       return sortDirection === 'asc' ? comparison : -comparison;
     });
   }, [items, search, activeCategory, sortBy, sortDirection]);
+
+  if (!user || !user.role.includes('ADMIN')) return null;
 
   const saveCount = (id: string) => { 
     const stockVal = countedStock[id]?.stock;

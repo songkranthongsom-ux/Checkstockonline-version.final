@@ -90,6 +90,15 @@ try {
   console.error('❌ Failed to initialize Google Auth:', error);
 }
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 // --- Helper Functions ---
 function getThaiTime() {
   const d = new Date();
@@ -353,7 +362,7 @@ app.post('/api/auth/register', async (req, res) => {
     if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
     const [users, departments] = await Promise.all([readSheet('Users'), readSheet('Departments')]);
     if (users.some(user => String(user.employeeId).trim() === employeeId)) return res.status(409).json({ error: 'Employee ID already exists' });
-    if (!departments.some(department => department.id === departmentId)) return res.status(400).json({ error: 'Invalid department' });
+    if (!departments.some(department => String(department.id || '').trim() === departmentId)) return res.status(400).json({ error: 'Invalid department' });
     const user = { id: `u_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`, employeeId, name, role: 'USER', departmentId, password: await hashPassword(password), mustChangePassword: false };
     const headers = await getHeaders('Users');
     await appendToSheet('Users', headers.map(header => user[header] ?? ''));
@@ -494,8 +503,15 @@ app.patch('/api/users/:id', requireAdmin, async (req, res) => {
     
     if (!target) return res.status(404).json({ error: 'Not found' });
     
-    if (updates.password !== undefined) updates.password = await hashPassword(String(updates.password));
-    Object.assign(target, updates);
+    const allowedFields = ['employeeId', 'name', 'role', 'departmentId', 'password', 'mustChangePassword'];
+    const sanitizedUpdates = {};
+    for (const key of allowedFields) {
+      if (updates[key] !== undefined) sanitizedUpdates[key] = updates[key];
+    }
+    if (sanitizedUpdates.password !== undefined) {
+      sanitizedUpdates.password = await hashPassword(String(sanitizedUpdates.password));
+    }
+    Object.assign(target, sanitizedUpdates);
     if (Array.isArray(target.role)) {
       target.role = target.role.join(',');
     }
@@ -599,15 +615,6 @@ app.delete('/api/categories/:id', requireAdmin, async (req, res) => {
     if (!target) return res.status(404).json({ error: 'Not found' });
     await deleteRowInSheet('Categories', target._rowIndex);
     res.json({ message: 'Deleted successfully' });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.get('/api/departments', async (req, res) => {
-  try {
-    const data = await readSheet('Departments');
-    res.json(data);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -827,7 +834,7 @@ app.post('/api/requests', async (req, res) => {
         const itemListHtml = emailSummaryData.map((data, idx) => {
           return `
             <li style="margin-bottom: 10px;">
-              <strong>${idx + 1}. ${data.name}</strong> - ขอเบิก: ${data.qty}<br/>
+              <strong>${idx + 1}. ${escapeHtml(data.name)}</strong> - ขอเบิก: ${escapeHtml(data.qty)}<br/>
               <span style="font-size: 14px;">👉 สถานะ: ${data.statusHtml}</span>
             </li>
           `;
@@ -840,9 +847,9 @@ app.post('/api/requests', async (req, res) => {
           html: `
             <div style="font-family: sans-serif; padding: 20px;">
               <h2 style="color: #2563eb;">มีคำร้องขอเบิกอุปกรณ์ใหม่</h2>
-              <p><strong>Ticket ID:</strong> ${ticketId}</p>
-              <p><strong>ผู้เบิก:</strong> ${req.auth.name || 'ไม่ทราบชื่อ'} (รหัสพนักงาน: ${req.auth.employeeId || 'N/A'})</p>
-              <p><strong>เวลา:</strong> ${now}</p>
+              <p><strong>Ticket ID:</strong> ${escapeHtml(ticketId)}</p>
+              <p><strong>ผู้เบิก:</strong> ${escapeHtml(req.auth.name || 'ไม่ทราบชื่อ')} (รหัสพนักงาน: ${escapeHtml(req.auth.employeeId || 'N/A')})</p>
+              <p><strong>เวลา:</strong> ${escapeHtml(now)}</p>
               <h3>รายการที่ขอเบิก:</h3>
               <ul>
                 ${itemListHtml}
@@ -853,8 +860,12 @@ app.post('/api/requests', async (req, res) => {
           `
         };
         
-        // Send email asynchronously without blocking the API response
-        transporter.sendMail(mailOptions).catch(err => console.error('Failed to send email notification:', err));
+        // Await mail delivery on serverless so the runtime doesn't terminate before SMTP finishes
+        try {
+          await transporter.sendMail(mailOptions);
+        } catch (err) {
+          console.error('Failed to send email notification:', err);
+        }
       } else {
         console.warn('Skipping email notification: SMTP environment variables are not fully configured.');
       }
@@ -880,10 +891,20 @@ app.patch('/api/requests/:id', async (req, res) => {
     
     const isAdmin = req.auth.role.includes('ADMIN');
     if (!isAdmin) {
-      if (target.userId !== req.auth.id || target.status !== 'PENDING' || updates.status !== 'CANCELLED') return res.status(403).json({ error: 'You may only cancel your pending requests' });
+      if (target.userId !== req.auth.id || target.status !== 'PENDING' || updates.status !== 'CANCELLED') {
+        return res.status(403).json({ error: 'You may only cancel your pending requests' });
+      }
+      target.status = 'CANCELLED';
+    } else {
+      const nextStatus = updates.status || target.status;
+      if (!['PENDING', 'APPROVED', 'READY', 'COLLECTED', 'STOCKED', 'REJECTED', 'CANCELLED'].includes(nextStatus)) {
+        return res.status(400).json({ error: 'Invalid request status' });
+      }
+      const allowedFields = ['status', 'rejectReason', 'quantity', 'reason', 'batchId'];
+      for (const key of allowedFields) {
+        if (updates[key] !== undefined) target[key] = updates[key];
+      }
     }
-    if (!['PENDING', 'APPROVED', 'READY', 'COLLECTED', 'STOCKED', 'REJECTED', 'CANCELLED'].includes(updates.status || target.status)) return res.status(400).json({ error: 'Invalid request status' });
-    Object.assign(target, updates);
     target.updatedAt = getThaiTime();
     
     const headers = await getHeaders('Requests');

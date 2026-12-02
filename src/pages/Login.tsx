@@ -30,20 +30,40 @@ export const Login = () => {
     }
   }, [departments]);
 
+  const mapRegisterError = (apiError?: string) => {
+    switch (apiError) {
+      case 'Employee ID already exists':
+        return 'รหัสพนักงานนี้มีในระบบแล้ว';
+      case 'Password must be at least 8 characters':
+        return 'รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร';
+      case 'Invalid department':
+        return 'ไม่พบข้อมูลแผนกที่เลือก กรุณาลองใหม่อีกครั้ง';
+      case 'Required fields are missing':
+        return 'กรุณากรอกข้อมูลให้ครบถ้วน';
+      default:
+        return apiError || 'ไม่สามารถลงทะเบียนได้ กรุณาลองใหม่อีกครั้ง';
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isRegistering) {
-      if (!name || !employeeId || !password || !departmentId) {
+      if (!name.trim() || !employeeId.trim() || !password || !departmentId) {
         setError(true);
         setErrorMessage('กรุณากรอกข้อมูลให้ครบถ้วน');
         return;
       }
-      const success = await register(employeeId, name, password, departmentId);
-      if (success) {
+      if (password.length < 8) {
+        setError(true);
+        setErrorMessage('รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร');
+        return;
+      }
+      const result = await register(employeeId, name, password, departmentId);
+      if (result.ok) {
         navigate('/dashboard');
       } else {
         setError(true);
-        setErrorMessage('รหัสพนักงานนี้มีในระบบแล้ว');
+        setErrorMessage(mapRegisterError(result.error));
       }
     } else {
       if (!employeeId.trim() || !password) {
@@ -149,7 +169,7 @@ export const Login = () => {
             </label>
             <Input 
               type={showPassword ? "text" : "password"} 
-              placeholder="รหัสผ่าน" 
+              placeholder={isRegistering ? "รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)" : "รหัสผ่าน"} 
               value={password}
               onChange={(e) => {
                 setPassword(e.target.value);

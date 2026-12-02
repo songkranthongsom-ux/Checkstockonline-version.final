@@ -33,6 +33,7 @@ interface DataContextType {
   addCategory: (name: string) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
   updateSetting: (key: string, value: string) => Promise<void>;
+  refreshData: () => Promise<void>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -51,6 +52,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const t = Date.now();
       const token = localStorage.getItem('auth_token');
       if (!token) {
+        setUsers([]);
+        setItems([]);
+        setRequests([]);
+        setBatches([]);
+        setCategories([]);
+        setSettings([]);
         const response = await fetch(`${API_URL}/departments?t=${t}`, { cache: 'no-store' });
         if (response.ok) setDepartments(await response.json());
         return;
@@ -91,7 +98,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     loadData();
-    const interval = setInterval(() => loadData(true), 15000);
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        loadData(true);
+      }
+    }, 15000);
     return () => clearInterval(interval);
   }, []);
 
@@ -392,7 +403,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateUser,
       addCategory,
       deleteCategory,
-      updateSetting
+      updateSetting,
+      refreshData: () => loadData(false)
     }}>
       {children}
     </DataContext.Provider>
