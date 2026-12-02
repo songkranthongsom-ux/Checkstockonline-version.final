@@ -5,6 +5,7 @@ import { useData } from '../store/DataContext';
 import { Card, CardContent } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { SearchInput } from '../components/ui/SearchInput';
 import { Badge } from '../components/ui/Badge';
 import { Package, Search, ShoppingCart, Plus, Minus, X, Heart, AlertCircle, Info, ArrowUpDown } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -209,24 +210,34 @@ export const NewRequest = () => {
         {/* Old cart button removed */}
       </div>
 
-      <div className="bg-surface rounded-2xl border border-border p-4 flex flex-col gap-3 shadow-sm shadow-slate-900/[0.02]">
-        <div className="flex flex-col sm:flex-row gap-3 items-center">
-          <div className="relative flex-1 w-full">
-            <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
-            <Input 
-              placeholder="ค้นหาอุปกรณ์..." 
+      <div className="bg-surface rounded-2xl border border-border p-4 flex flex-col gap-3.5 shadow-sm shadow-slate-900/[0.02]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <SearchInput
+              placeholder="ค้นหาชื่ออุปกรณ์, หมวดหมู่..."
               value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="pl-10"
+              onChange={setSearch}
             />
+            <span className="inline-flex items-center rounded-full bg-surface-alt px-3 py-1 text-xs font-semibold text-text-secondary border border-border/60">
+              {filteredItems.length} รายการ
+            </span>
+            {(search || category !== 'all' || sortBy !== 'default') && (
+              <button
+                type="button"
+                onClick={() => { setSearch(''); setCategory('all'); setSortBy('default'); setSortDirection('asc'); }}
+                className="text-xs font-semibold text-primary hover:underline px-1"
+              >
+                ล้างตัวกรอง
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center gap-1.5 bg-surface-alt p-1 rounded-xl border border-border w-full sm:w-auto shrink-0 justify-between sm:justify-start">
-            <span className="text-xs text-text-secondary pl-2 font-medium">เรียงตาม:</span>
+          <div className="flex items-center gap-1.5 bg-surface-alt/70 h-10 px-3 rounded-xl border border-border w-full sm:w-auto shrink-0 justify-between sm:justify-start">
+            <span className="text-xs text-text-secondary font-medium whitespace-nowrap">เรียงตาม:</span>
             <select
               value={sortBy}
               onChange={e => setSortBy(e.target.value as any)}
-              className="bg-transparent text-sm font-semibold text-text-primary focus:outline-none cursor-pointer pr-1 py-1"
+              className="bg-transparent text-sm font-semibold text-text-primary focus:outline-none cursor-pointer pr-1"
             >
               <option value="default">ค่าเริ่มต้น</option>
               <option value="name">ชื่อสินค้า (ก-ฮ)</option>
@@ -237,32 +248,35 @@ export const NewRequest = () => {
               <button
                 type="button"
                 onClick={() => setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc')}
-                className="p-1.5 rounded-lg hover:bg-surface text-text-secondary hover:text-text-primary transition-colors"
+                className="p-1 rounded-lg hover:bg-surface text-text-secondary hover:text-primary transition-colors"
                 title={sortDirection === 'asc' ? 'น้อยไปมาก / ก-ฮ' : 'มากไปน้อย / ฮ-ก'}
               >
-                <ArrowUpDown size={16} className={`transition-transform duration-200 ${sortDirection === 'desc' ? 'rotate-180 text-primary' : ''}`} />
+                <ArrowUpDown size={15} className={`transition-transform duration-200 ${sortDirection === 'desc' ? 'rotate-180 text-primary' : 'text-primary'}`} />
               </button>
             )}
           </div>
         </div>
 
-        <div className="flex gap-2 overflow-x-auto w-full pb-1 custom-scrollbar">
-          {categoryList.map(cat => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={cn(
-                "px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors flex items-center gap-2",
-                category === cat 
-                  ? "bg-primary/10 text-primary border border-primary/20" 
-                  : "bg-surface-alt text-text-secondary border border-transparent hover:bg-border/50"
-              )}
-            >
-              {cat === 'favorites' && <Heart size={14} className={category === 'favorites' ? 'fill-primary text-primary' : 'text-text-secondary'} />}
-              {cat === 'all' ? 'ทั้งหมด' : cat === 'favorites' ? 'รายการโปรด' : cat}
-            </button>
-          ))}
+        <div className="flex items-center gap-2 overflow-x-auto w-full pt-3 border-t border-border/60 pb-0.5 custom-scrollbar">
+          {categoryList.map(cat => {
+            const isActive = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={cn(
+                  "px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 border",
+                  isActive
+                    ? "bg-primary text-white border-primary shadow-sm shadow-primary/20"
+                    : "bg-surface text-text-secondary border-border/80 hover:border-primary/40 hover:text-primary hover:bg-primary/5"
+                )}
+              >
+                {cat === 'favorites' && <Heart size={13} className={isActive ? 'fill-white text-white' : 'text-rose-500'} />}
+                {cat === 'all' ? 'ทั้งหมด' : cat === 'favorites' ? 'รายการโปรด' : cat}
+              </button>
+            );
+          })}
         </div>
       </div>
 

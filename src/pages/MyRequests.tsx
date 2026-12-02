@@ -46,15 +46,12 @@ export const MyRequests = () => {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 p-2 bg-surface border border-border rounded-xl shadow-sm">
-        <div className="flex items-center gap-2 pl-2 pr-1 border-r border-border/50 text-text-secondary">
-          <Filter size={16} />
-        </div>
-        
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors hover:border-primary/30">
-          <span className="text-text-secondary font-medium">ช่วงเวลา:</span>
+      <div className="flex flex-wrap items-center gap-2 p-3 bg-surface border border-border rounded-2xl shadow-sm shadow-slate-900/[0.02]">
+        <div className="flex items-center gap-1.5 h-10 px-3 bg-surface-alt/70 rounded-xl border border-border text-sm transition-colors hover:border-primary/40">
+          <Filter size={14} className="text-text-secondary" />
+          <span className="text-xs text-text-secondary font-medium">ช่วงเวลา:</span>
           <select 
-            className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none cursor-pointer"
+            className="bg-transparent border-none focus:ring-0 p-0 text-sm font-semibold text-text-primary outline-none cursor-pointer"
             value={filterMode}
             onChange={e => setFilterMode(e.target.value as any)}
           >
@@ -66,10 +63,10 @@ export const MyRequests = () => {
         </div>
 
         {filterMode !== 'all' && (
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors hover:border-primary/30">
+          <div className="flex items-center h-10 px-3 bg-surface-alt/70 rounded-xl border border-border text-sm transition-colors hover:border-primary/40">
             <input 
               type={filterMode === 'day' ? 'date' : filterMode === 'month' ? 'month' : 'number'}
-              className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none cursor-pointer w-[130px]"
+              className="bg-transparent border-none focus:ring-0 p-0 text-sm font-medium text-text-primary outline-none cursor-pointer w-[135px]"
               value={filterMode === 'year' ? filterDate.substring(0, 4) : filterMode === 'month' ? filterDate.substring(0, 7) : filterDate}
               onChange={e => {
                 if (filterMode === 'year') setFilterDate(`${e.target.value}-01-01`);

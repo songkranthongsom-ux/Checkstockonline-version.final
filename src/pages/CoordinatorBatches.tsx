@@ -16,7 +16,39 @@ export const CoordinatorBatches = () => {
   const [activeTab, setActiveTab] = React.useState<'central' | 'local'>('central');
   
   const [completingBatchId, setCompletingBatchId] = React.useState<string | null>(null);
-  
+
+  const localRequests = requests.filter(req => req.status === 'COLLECTED' && !req.batchId);
+
+  const groupedLocalRequests = React.useMemo(() => {
+    const groups: Record<string, typeof requests> = {};
+    
+    localRequests.forEach(req => {
+      const rDate = new Date(req.createdAt);
+      const fDate = new Date(filterDate);
+      let key = '';
+      
+      if (filterMode === 'day') {
+        key = rDate.toISOString().split('T')[0];
+      } else if (filterMode === 'month' || filterMode === 'all') {
+        key = rDate.toISOString().substring(0, 7);
+      } else if (filterMode === 'year') {
+        key = rDate.getFullYear().toString();
+      }
+      
+      let include = true;
+      if (filterMode === 'day') include = rDate.toDateString() === fDate.toDateString();
+      if (filterMode === 'month') include = rDate.getMonth() === fDate.getMonth() && rDate.getFullYear() === fDate.getFullYear();
+      if (filterMode === 'year') include = rDate.getFullYear() === fDate.getFullYear();
+      
+      if (include || filterMode === 'all') {
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(req);
+      }
+    });
+    
+    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
+  }, [localRequests, filterMode, filterDate]);
+
   if (!user || !user.role.includes('ADMIN')) return null;
 
   const filteredBatches = batches
@@ -30,43 +62,6 @@ export const CoordinatorBatches = () => {
       return true;
     })
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-  const localRequests = requests.filter(req => req.status === 'COLLECTED' && !req.batchId);
-
-  const groupedLocalRequests = React.useMemo(() => {
-    const groups: Record<string, typeof requests> = {};
-    
-    localRequests.forEach(req => {
-      const rDate = new Date(req.createdAt);
-      const fDate = new Date(filterDate);
-      let key = '';
-      let title = '';
-      
-      if (filterMode === 'day') {
-        key = rDate.toISOString().split('T')[0];
-        title = `วันที่ ${rDate.toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })}`;
-      } else if (filterMode === 'month' || filterMode === 'all') {
-        key = rDate.toISOString().substring(0, 7);
-        title = `เดือน ${rDate.toLocaleDateString('th-TH', { month: 'long', year: 'numeric' })}`;
-      } else if (filterMode === 'year') {
-        key = rDate.getFullYear().toString();
-        title = `ปี ${rDate.toLocaleDateString('th-TH', { year: 'numeric' })}`;
-      }
-      
-      let include = true;
-      if (filterMode === 'day') include = rDate.toDateString() === fDate.toDateString();
-      if (filterMode === 'month') include = rDate.getMonth() === fDate.getMonth() && rDate.getFullYear() === fDate.getFullYear();
-      if (filterMode === 'year') include = rDate.getFullYear() === fDate.getFullYear();
-      
-      if (include || filterMode === 'all') {
-        if (!groups[key]) groups[key] = [];
-        groups[key].push(req);
-        // attach title to the first element or something, or we can just reconstruct it in render.
-      }
-    });
-    
-    return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]));
-  }, [localRequests, filterMode, filterDate]);
 
   const handleComplete = async (batchId: string) => {
     setCompletingBatchId(batchId);

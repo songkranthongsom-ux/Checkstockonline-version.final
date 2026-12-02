@@ -3,6 +3,7 @@ import { useAuth } from '../store/AuthContext';
 import { useData } from '../store/DataContext';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
+import { SearchInput } from '../components/ui/SearchInput';
 import { Search, Download, RefreshCw, History, Package, Settings, Database, Filter } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { formatDateOnly, formatTimeOnly } from '../lib/utils';
@@ -323,103 +324,110 @@ export const SystemLogs = () => {
       </div>
 
       {/* Universal Filters */}
-      <div className="flex flex-wrap items-center gap-2 p-2 bg-surface border border-border rounded-xl shadow-sm">
-        <div className="flex items-center gap-2 pl-2 pr-1 border-r border-border/50 text-text-secondary">
-          <Filter size={16} />
-        </div>
+      <div className="bg-surface border border-border rounded-2xl p-4 shadow-sm shadow-slate-900/[0.02] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5 h-10 px-3 bg-surface-alt/70 rounded-xl border border-border text-sm transition-colors hover:border-primary/40 shrink-0">
+              <Filter size={14} className="text-text-secondary" />
+              <span className="text-xs text-text-secondary font-medium">ช่วงเวลา:</span>
+              <select 
+                className="bg-transparent border-none focus:ring-0 p-0 text-sm font-semibold text-text-primary outline-none cursor-pointer"
+                value={filterMode}
+                onChange={e => setFilterMode(e.target.value as any)}
+              >
+                <option value="day">รายวัน</option>
+                <option value="month">รายเดือน</option>
+                <option value="year">รายปี</option>
+                <option value="all">ทั้งหมด</option>
+              </select>
+            </div>
 
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors hover:border-primary/30 shrink-0">
-          <span className="text-text-secondary font-medium">ช่วงเวลา:</span>
-          <select 
-            className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none cursor-pointer"
-            value={filterMode}
-            onChange={e => setFilterMode(e.target.value as any)}
-          >
-            <option value="day">รายวัน</option>
-            <option value="month">รายเดือน</option>
-            <option value="year">รายปี</option>
-            <option value="all">ทั้งหมด</option>
-          </select>
-        </div>
+            {filterMode !== 'all' && (
+              <div className="flex items-center h-10 px-3 bg-surface-alt/70 rounded-xl border border-border text-sm transition-colors hover:border-primary/40 shrink-0">
+                <input 
+                  type={filterMode === 'day' ? 'date' : filterMode === 'month' ? 'month' : 'number'}
+                  className="bg-transparent border-none focus:ring-0 p-0 text-sm font-medium text-text-primary outline-none cursor-pointer w-[135px]"
+                  placeholder={filterMode === 'year' ? "YYYY" : ""}
+                  value={filterMode === 'year' ? filterDate.substring(0, 4) : filterMode === 'month' ? filterDate.substring(0, 7) : filterDate}
+                  onChange={e => {
+                    if (filterMode === 'year') setFilterDate(`${e.target.value || new Date().getFullYear()}-01-01`);
+                    else if (filterMode === 'month') setFilterDate(`${e.target.value || new Date().toISOString().substring(0, 7)}-01`);
+                    else setFilterDate(e.target.value || new Date().toISOString().split('T')[0]);
+                  }}
+                  min="2020" max="2100"
+                />
+              </div>
+            )}
 
-        {filterMode !== 'all' && (
-          <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors hover:border-primary/30 shrink-0">
-            <input 
-              type={filterMode === 'day' ? 'date' : filterMode === 'month' ? 'month' : 'number'}
-              className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none cursor-pointer w-[130px]"
-              placeholder={filterMode === 'year' ? "YYYY" : ""}
-              value={filterMode === 'year' ? filterDate.substring(0, 4) : filterMode === 'month' ? filterDate.substring(0, 7) : filterDate}
-              onChange={e => {
-                if (filterMode === 'year') setFilterDate(`${e.target.value || new Date().getFullYear()}-01-01`);
-                else if (filterMode === 'month') setFilterDate(`${e.target.value || new Date().toISOString().substring(0, 7)}-01`);
-                else setFilterDate(e.target.value || new Date().toISOString().split('T')[0]);
+            <div className="flex items-center gap-1.5 h-10 px-3 bg-surface-alt/70 rounded-xl border border-border text-sm transition-colors hover:border-primary/40 shrink-0">
+              <span className="text-xs text-text-secondary font-medium">สถานะ:</span>
+              <select 
+                className="bg-transparent border-none focus:ring-0 p-0 text-sm font-semibold text-text-primary outline-none cursor-pointer"
+                value={filterStatus}
+                onChange={e => setFilterStatus(e.target.value)}
+              >
+                <option value="all">ทุกสถานะ</option>
+                <option value="PENDING">กำลังตรวจสอบ</option>
+                <option value="APPROVED">กำลังจัดเตรียม</option>
+                <option value="COLLECTED">รับของแล้ว</option>
+                <option value="REJECTED">ปฏิเสธ</option>
+                <option value="CANCELLED">ยกเลิก</option>
+                <option value="สำเร็จ">สำเร็จ</option>
+                <option value="ล้มเหลว">ล้มเหลว</option>
+              </select>
+            </div>
+          </div>
+
+          {(searchRequester || searchEmployeeId || searchItemName || searchRequestId || filterStatus !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchRequester('');
+                setSearchEmployeeId('');
+                setSearchItemName('');
+                setSearchRequestId('');
+                setFilterStatus('all');
               }}
-              min="2020" max="2100"
-            />
-          </div>
-        )}
-
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors hover:border-primary/30 shrink-0">
-          <span className="text-text-secondary font-medium">สถานะ:</span>
-          <select 
-            className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none cursor-pointer"
-            value={filterStatus}
-            onChange={e => setFilterStatus(e.target.value)}
-          >
-            <option value="all">ทุกสถานะ</option>
-            <option value="PENDING">กำลังตรวจสอบ</option>
-            <option value="APPROVED">กำลังจัดเตรียม</option>
-            <option value="COLLECTED">รับของแล้ว</option>
-            <option value="REJECTED">ปฏิเสธ</option>
-            <option value="CANCELLED">ยกเลิก</option>
-            <option value="สำเร็จ">สำเร็จ</option>
-            <option value="ล้มเหลว">ล้มเหลว</option>
-          </select>
+              className="text-xs font-semibold text-primary hover:underline px-2"
+            >
+              ล้างตัวกรองทั้งหมด
+            </button>
+          )}
         </div>
 
-        <div className="flex flex-1 min-w-[150px] items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors focus-within:border-primary/50 hover:border-primary/30">
-          <Search size={14} className="text-text-secondary shrink-0" />
-          <input
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${activeTab === 'requests' ? 'lg:grid-cols-4' : 'lg:grid-cols-2'} gap-2.5 pt-3 border-t border-border/60`}>
+          <SearchInput
             value={searchRequester}
-            onChange={e => setSearchRequester(e.target.value)}
-            className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none w-full placeholder:text-text-secondary/70"
-            placeholder="ค้นหาชื่อ/ผู้ดำเนินการ..."
+            onChange={setSearchRequester}
+            placeholder="ชื่อผู้เบิก / ผู้ดำเนินการ..."
+            className="sm:w-full md:w-full"
           />
-        </div>
 
-        {activeTab === 'requests' && (
-          <div className="flex flex-1 min-w-[150px] items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors focus-within:border-primary/50 hover:border-primary/30">
-            <Search size={14} className="text-text-secondary shrink-0" />
-            <input
+          {activeTab === 'requests' && (
+            <SearchInput
               value={searchEmployeeId}
-              onChange={e => setSearchEmployeeId(e.target.value)}
-              className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none w-full placeholder:text-text-secondary/70"
-              placeholder="ค้นหารหัสพนักงาน..."
+              onChange={setSearchEmployeeId}
+              placeholder="รหัสพนักงาน..."
+              className="sm:w-full md:w-full"
             />
-          </div>
-        )}
+          )}
 
-        <div className="flex flex-1 min-w-[150px] items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors focus-within:border-primary/50 hover:border-primary/30">
-          <Search size={14} className="text-text-secondary shrink-0" />
-          <input
+          <SearchInput
             value={searchItemName}
-            onChange={e => setSearchItemName(e.target.value)}
-            className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none w-full placeholder:text-text-secondary/70"
-            placeholder="ค้นหาสินค้า/รายละเอียด..."
+            onChange={setSearchItemName}
+            placeholder="ชื่อสินค้า / รายละเอียด..."
+            className="sm:w-full md:w-full"
           />
-        </div>
 
-        {activeTab === 'requests' && (
-          <div className="flex flex-1 min-w-[150px] items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors focus-within:border-primary/50 hover:border-primary/30">
-            <Filter size={14} className="text-text-secondary shrink-0" />
-            <input
+          {activeTab === 'requests' && (
+            <SearchInput
               value={searchRequestId}
-              onChange={e => setSearchRequestId(e.target.value)}
-              className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none w-full placeholder:text-text-secondary/70"
-              placeholder="ค้นหาเลขที่ใบเบิก..."
+              onChange={setSearchRequestId}
+              placeholder="เลขที่ใบเบิก (Ticket ID)..."
+              className="sm:w-full md:w-full"
             />
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Data Table Area */}

@@ -5,6 +5,7 @@ import { useAuth } from '../store/AuthContext';
 import { useData } from '../store/DataContext';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
+import { SearchInput } from '../components/ui/SearchInput';
 import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Item, ItemCategory } from '../types';
@@ -295,36 +296,37 @@ export const AdminItems = () => {
       )}
 
       {/* Filter and Sort Toolbar */}
-      <div className="flex flex-col gap-4">
-        {/* Category Filter Pills */}
-        <div className="flex gap-2 overflow-x-auto pb-2 custom-scrollbar">
-          <button
-            onClick={() => setActiveCategory('ทั้งหมด')}
-            className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold transition-colors border ${activeCategory === 'ทั้งหมด' ? 'bg-primary text-white border-primary shadow-sm' : 'bg-surface border-border text-text-secondary hover:bg-surface-alt'}`}
-          >
-            ทั้งหมด
-          </button>
-          {categoryNames.map(category => (
-            <button
-              key={category}
-              onClick={() => setActiveCategory(category)}
-              className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-semibold transition-colors border ${activeCategory === category ? 'bg-primary text-white border-primary shadow-sm' : 'bg-surface border-border text-text-secondary hover:bg-surface-alt'}`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-        
-        {/* Controls Bar: Sort, View Mode, Search */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          {/* Sorting Controls */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 bg-surface-alt px-3 py-1.5 rounded-xl border border-border text-sm">
-              <span className="text-xs text-text-secondary whitespace-nowrap">เรียงตาม:</span>
+      <div className="bg-surface rounded-2xl border border-border p-4 flex flex-col gap-3.5 shadow-sm shadow-slate-900/[0.02]">
+        {/* Controls Bar: Search, Count, Sort, View Mode */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              placeholder="ค้นหาชื่อสินค้า, รหัส, หมวดหมู่..."
+            />
+            <span className="inline-flex items-center rounded-full bg-surface-alt px-3 py-1 text-xs font-semibold text-text-secondary border border-border/60">
+              {visibleItems.length} รายการ
+            </span>
+            {(search || activeCategory !== 'ทั้งหมด') && (
+              <button
+                type="button"
+                onClick={() => { setSearch(''); setActiveCategory('ทั้งหมด'); }}
+                className="text-xs font-semibold text-primary hover:underline px-1"
+              >
+                ล้างตัวกรอง
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Sorting Controls */}
+            <div className="flex items-center gap-1.5 bg-surface-alt/70 h-10 px-3 rounded-xl border border-border">
+              <span className="text-xs text-text-secondary whitespace-nowrap font-medium">เรียงตาม:</span>
               <select
                 value={sortBy}
                 onChange={e => setSortBy(e.target.value as any)}
-                className="bg-transparent text-sm font-semibold text-text-primary focus:outline-none cursor-pointer"
+                className="bg-transparent text-sm font-semibold text-text-primary focus:outline-none cursor-pointer pr-1"
               >
                 <option value="name">ชื่อสินค้า (ก-ฮ)</option>
                 <option value="category">หมวดหมู่</option>
@@ -334,39 +336,52 @@ export const AdminItems = () => {
               <button
                 type="button"
                 onClick={() => setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc')}
-                className="ml-1 p-1 hover:bg-surface rounded-lg text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1 text-xs"
+                className="p-1 hover:bg-surface rounded-lg text-text-secondary hover:text-primary transition-colors flex items-center gap-1 text-xs"
                 title={sortDirection === 'asc' ? 'สลับเป็น: มากไปน้อย / ฮ-ก' : 'สลับเป็น: น้อยไปมาก / ก-ฮ'}
               >
                 <ArrowUpDown size={15} className={`transition-transform duration-200 ${sortDirection === 'desc' ? 'rotate-180 text-primary' : 'text-primary'}`} />
-                <span className="text-[11px] font-medium hidden md:inline">{sortDirection === 'asc' ? 'น้อยไปมาก' : 'มากไปน้อย'}</span>
+                <span className="text-[11px] font-medium hidden xl:inline">{sortDirection === 'asc' ? 'น้อยไปมาก' : 'มากไปน้อย'}</span>
               </button>
             </div>
-            
-            <span className="text-xs text-text-secondary ml-1">
-              ({visibleItems.length} รายการ)
-            </span>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex bg-surface-alt p-1 rounded-xl border border-border shrink-0">
+            <div className="flex bg-surface-alt/70 p-1 rounded-xl border border-border h-10 items-center shrink-0">
               <button
+                type="button"
                 onClick={() => setViewMode('gallery')}
-                className={`px-3 py-1.5 text-sm font-semibold rounded-lg transition-all ${viewMode === 'gallery' ? 'bg-surface shadow-sm text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}
+                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${viewMode === 'gallery' ? 'bg-surface shadow-sm text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}
               >
                 Gallery
               </button>
               <button
+                type="button"
                 onClick={() => setViewMode('list')}
-                className={`px-3 py-1.5 text-sm font-semibold rounded-lg transition-all ${viewMode === 'list' ? 'bg-surface shadow-sm text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}
+                className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all ${viewMode === 'list' ? 'bg-surface shadow-sm text-text-primary' : 'text-text-secondary hover:text-text-primary'}`}
               >
                 List
               </button>
             </div>
-            <div className="relative flex-1 sm:w-64 sm:flex-initial shrink-0">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
-              <Input className="h-10 pl-9 rounded-full" value={search} onChange={event => setSearch(event.target.value)} placeholder="ค้นหารายการ..." />
-            </div>
           </div>
+        </div>
+
+        {/* Category Filter Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto pt-3 border-t border-border/60 pb-0.5 custom-scrollbar">
+          <button
+            type="button"
+            onClick={() => setActiveCategory('ทั้งหมด')}
+            className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border ${activeCategory === 'ทั้งหมด' ? 'bg-primary text-white border-primary shadow-sm shadow-primary/20' : 'bg-surface border-border/80 text-text-secondary hover:border-primary/40 hover:text-primary hover:bg-primary/5'}`}
+          >
+            ทั้งหมด
+          </button>
+          {categoryNames.map(category => (
+            <button
+              type="button"
+              key={category}
+              onClick={() => setActiveCategory(category)}
+              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border ${activeCategory === category ? 'bg-primary text-white border-primary shadow-sm shadow-primary/20' : 'bg-surface border-border/80 text-text-secondary hover:border-primary/40 hover:text-primary hover:bg-primary/5'}`}
+            >
+              {category}
+            </button>
+          ))}
         </div>
       </div>
 

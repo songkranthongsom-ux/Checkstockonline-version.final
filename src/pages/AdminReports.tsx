@@ -3,6 +3,7 @@ import { useAuth } from '../store/AuthContext';
 import { useData } from '../store/DataContext';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
+import { SearchInput } from '../components/ui/SearchInput';
 import { Download, Filter, Search, TrendingUp, Package, Award, BarChart as BarChartIcon } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 
@@ -124,43 +125,49 @@ export const AdminReports = () => {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 p-2 bg-surface border border-border rounded-xl shadow-sm">
-        <div className="flex items-center gap-2 pl-2 pr-1 border-r border-border/50 text-text-secondary">
-          <Filter size={16} />
-        </div>
-        
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors hover:border-primary/30">
-          <span className="text-text-secondary font-medium">ปี:</span>
-          <select 
-            className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none cursor-pointer"
-            value={selectedYear}
-            onChange={e => setSelectedYear(e.target.value)}
-          >
-            <option value="all">ทุกปี</option>
-            {years.map(y => <option key={y} value={y}>ค.ศ. {y} ({parseInt(y) + 543})</option>)}
-          </select>
-        </div>
-
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors hover:border-primary/30">
-          <span className="text-text-secondary font-medium">เดือน:</span>
-          <select 
-            className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none cursor-pointer"
-            value={selectedMonth}
-            onChange={e => setSelectedMonth(e.target.value)}
-          >
-            <option value="all">ทุกเดือน</option>
-            {months.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-          </select>
-        </div>
-
-        <div className="flex flex-1 min-w-[200px] items-center gap-2 px-3 py-1.5 bg-surface-alt rounded-lg border border-border/50 text-sm transition-colors focus-within:border-primary/50 hover:border-primary/30">
-          <Search size={14} className="text-text-secondary shrink-0" />
-          <input
+      <div className="bg-surface border border-border rounded-2xl p-4 shadow-sm shadow-slate-900/[0.02] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <SearchInput
             value={search}
-            onChange={e => setSearch(e.target.value)}
-            className="bg-transparent border-none focus:ring-0 p-0 text-sm outline-none w-full placeholder:text-text-secondary/70"
-            placeholder="ค้นหาสินค้า..."
+            onChange={setSearch}
+            placeholder="ค้นหาชื่อสินค้า..."
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              className="text-xs font-semibold text-primary hover:underline px-1"
+            >
+              ล้างคำค้นหา
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 h-10 px-3 bg-surface-alt/70 rounded-xl border border-border text-sm transition-colors hover:border-primary/40">
+            <Filter size={14} className="text-text-secondary" />
+            <span className="text-xs text-text-secondary font-medium">ปี:</span>
+            <select 
+              className="bg-transparent border-none focus:ring-0 p-0 text-sm font-semibold text-text-primary outline-none cursor-pointer"
+              value={selectedYear}
+              onChange={e => setSelectedYear(e.target.value)}
+            >
+              <option value="all">ทุกปี</option>
+              {years.map(y => <option key={y} value={y}>ค.ศ. {y} ({parseInt(y) + 543})</option>)}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-1.5 h-10 px-3 bg-surface-alt/70 rounded-xl border border-border text-sm transition-colors hover:border-primary/40">
+            <span className="text-xs text-text-secondary font-medium">เดือน:</span>
+            <select 
+              className="bg-transparent border-none focus:ring-0 p-0 text-sm font-semibold text-text-primary outline-none cursor-pointer"
+              value={selectedMonth}
+              onChange={e => setSelectedMonth(e.target.value)}
+            >
+              <option value="all">ทุกเดือน</option>
+              {months.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select>
+          </div>
         </div>
       </div>
 
