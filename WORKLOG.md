@@ -1,5 +1,47 @@
 # สรุปบันทึกการทำงาน (Work Log)
 
+## รอบที่ 2 — วันที่ 2 ธันวาคม 2569
+
+**โครงการ**: ระบบเบิกและจัดการสต็อกออนไลน์ (Checkstockonline)  
+**GitHub Repository**: [songkranthongsom-ux/Checkstockonline-version.final](https://github.com/songkranthongsom-ux/Checkstockonline-version.final)  
+**Commits**: `0f43c44`, `a29d00f`
+
+### 1. แก้ไขปัญหาการลงทะเบียน ความปลอดภัย และบั๊กสำคัญ (`0f43c44`)
+- **ระบบลงทะเบียนและการเข้าสู่ระบบ**:
+  - [`src/store/AuthContext.tsx`](./src/store/AuthContext.tsx): ปรับ `register()` ให้คืน `{ ok, error }` พร้อมข้อความ error จริงจาก Backend และสั่ง `refreshData()` ทันทีหลัง login/register/logout
+  - [`src/pages/Login.tsx`](./src/pages/Login.tsx): เพิ่มการตรวจสอบรหัสผ่านอย่างน้อย 8 ตัวอักษร แจ้งเงื่อนไขในช่องกรอกชัดเจน และแปล error จาก API เป็นภาษาไทยตามจริง (แก้ปัญหาขึ้นข้อความ "รหัสพนักงานนี้มีในระบบแล้ว" ทุกกรณี)
+  - [`src/store/DataContext.tsx`](./src/store/DataContext.tsx): เพิ่ม `refreshData`, เคลียร์ state เมื่อ logout และหยุด background polling เมื่อแท็บเบราว์เซอร์ไม่ได้เปิดใช้งาน
+- **ความปลอดภัยและ Backend ([`api/index.js`](./api/index.js))**:
+  - ปรับการเทียบ `department.id` ใน `/api/auth/register` ด้วย `String(...).trim()`
+  - ปิดช่องโหว่ Mass Assignment ใน `PATCH /api/users/:id` และ `PATCH /api/requests/:id` ด้วยการ whitelist ฟิลด์ที่อนุญาตให้แก้ไข
+  - ลบ route `GET /api/departments` ที่ประกาศซ้ำ
+  - Escape HTML ในอีเมลแจ้งเตือน และ `await transporter.sendMail(...)` เพื่อให้ส่งครบก่อน Serverless Function หยุดทำงาน
+- **แก้บั๊ก Frontend และเคลียร์ไฟล์ตกค้าง**:
+  - [`src/pages/AdminSettings.tsx`](./src/pages/AdminSettings.tsx): แก้ import `framer-motion` เป็น `motion/react`
+  - [`src/pages/AdminStock.tsx`](./src/pages/AdminStock.tsx), [`src/pages/SystemLogs.tsx`](./src/pages/SystemLogs.tsx): ย้ายเงื่อนไข `return null` ลงหลัง React Hooks ตาม Rules of Hooks
+  - [`src/components/NotificationCenter.tsx`](./src/components/NotificationCenter.tsx): แก้การเช็คสถานะคำร้องให้ตรงกับ `RequestStatus` (`APPROVED`, `READY`, `COLLECTED`)
+  - ลบไฟล์ที่ไม่ได้ใช้งาน: `src/pages/AdminLocalRequests.tsx`, `src/lib/mockData.ts`, `bun.lock` และเพิ่ม [`.gitignore`](./.gitignore) พร้อมถอดไฟล์ build เก่าใน `dist/` ออกจาก git
+
+### 2. ปรับปรุง UI/UX แถบค้นหาและตัวกรองให้เป็นมาตรฐานเดียวกันทั้งเว็บ (`a29d00f`)
+- **คอมโพเนนต์กลาง**:
+  - [`src/components/ui/Input.tsx`](./src/components/ui/Input.tsx): เพิ่ม prop `leftElement` แก้ปัญหาไอคอนแว่นขยายถูกกล่อง input บัง
+  - [`src/components/ui/SearchInput.tsx`](./src/components/ui/SearchInput.tsx): สร้างช่องค้นหามาตรฐานขนาดกะทัดรัด (`sm:w-72 md:w-80`) พร้อมไอคอนค้นหาและปุ่ม `X` เคลียร์คำค้นหา
+- **จัดระเบียบ Toolbar ทุกหน้า**:
+  - [`src/pages/NewRequest.tsx`](./src/pages/NewRequest.tsx), [`src/pages/AdminItems.tsx`](./src/pages/AdminItems.tsx), [`src/pages/AdminStock.tsx`](./src/pages/AdminStock.tsx): ปรับเป็น Card Toolbar 2 ชั้น พร้อมจำนวนรายการที่พบ ปุ่มล้างตัวกรอง ตัวเรียงลำดับความสูง `h-10` และปุ่มหมวดหมู่สีชัด (`bg-primary text-white`)
+  - [`src/pages/SystemLogs.tsx`](./src/pages/SystemLogs.tsx): แยกแถวตัวกรองช่วงเวลา/สถานะ กับ Grid ช่องค้นหา 4 ช่องให้สมดุล
+  - [`src/pages/AdminReports.tsx`](./src/pages/AdminReports.tsx), [`src/pages/MyRequests.tsx`](./src/pages/MyRequests.tsx), [`src/pages/CoordinatorRequests.tsx`](./src/pages/CoordinatorRequests.tsx): ปรับแถบกรองช่วงเวลาและค้นหาให้ใช้ดีไซน์ `h-10 rounded-xl` เดียวกัน
+  - [`src/pages/AdminUsers.tsx`](./src/pages/AdminUsers.tsx): เพิ่มช่องค้นหาผู้ใช้ + ตัวกรองแผนก และแปล Dialog ยืนยันลบผู้ใช้เป็นภาษาไทย
+  - [`src/pages/AdminSettings.tsx`](./src/pages/AdminSettings.tsx): ปรับธีมสีจากน้ำเงิน/เทาให้เข้ากับสีหลัก Teal ของระบบ
+  - [`src/pages/CoordinatorBatches.tsx`](./src/pages/CoordinatorBatches.tsx): แก้ Rules of Hooks ย้าย `return null` ลงหลัง `useMemo`
+
+### 3. การตรวจสอบและส่งมอบ
+- ตรวจสอบ `node --check api/index.js`, `npm run lint` (`tsc --noEmit`) และ `npm run build` (`vite build`) ผ่านทั้งหมด
+- Push ขึ้น GitHub branch `main` เรียบร้อยแล้ว
+
+---
+
+## รอบที่ 1 — วันที่ 22 ตุลาคม 2569
+
 **โครงการ**: ระบบเบิกและจัดการสต็อกออนไลน์ (Checkstockonline)  
 **วันที่ดำเนินการ**: 22 ตุลาคม 2569  
 **GitHub Repository**: [songkranthongsom-ux/Checkstockonline-version.final](https://github.com/songkranthongsom-ux/Checkstockonline-version.final)  
